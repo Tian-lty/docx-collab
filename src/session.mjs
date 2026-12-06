@@ -136,16 +136,63 @@ export class Session {
 
   writeMeta() { fs.writeFileSync(this.metaPath, JSON.stringify(this.meta, null, 2)); }
 
-  async release(name, by = 'user') {
-    const n = this.meta.versions.length + 1;
-    const label = (name || `第${n}版`).replace(/[\\/:*?"<>|]/g, '_');
-    const file = path.join(this.dir, 'versions', `v${n}-${label}.docx`);
-    fs.writeFileSync(file, await this.exportBuffer());
-    const v = { n, name: label, at: new Date().toISOString(), by, file };
-    this.meta.versions.push(v);
-    this.writeMeta();
+  // ───── 版本：定版（增）、改名改备注（改）、删除（删）、列表与下载（查） ─────
+  // meta.versions 每项 { n, name, note, at, by, file, updatedAt? }；n 只增不复用，删掉的号不再出现。
+  // meta.versionLog 记改名与删除，status 里报给 agent。
+  static versionLabel(name) { return String(name).trim().replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60); }
+
+  getVersion(n) {
+    const v = this.meta.versions.find((x) => x.n === Number(n));
+    if (!v) throw new DocError('NOT_FOUND', `没有第 ${n} 版`);
     return v;
   }
+
+  async release(name, by = 'user', note = '') {
+    const n = Math.max(0, ...this.meta.versions.map((v) => v.n), this.meta.lastVersionN ?? 0) + 1;
+    const label = Session.versionLabel(name || '') || `第${n}版`;
+    const file = path.join(this.dir, 'versions', `v${n}-${label}.docx`);
+    fs.writeFileSync(file, await this.exportBuffer());
+    const v = { n, name: label, note: String(note || '').trim(), at: new Date().toISOString(), by, file };
+    this.meta.versions.push(v);
+    this.meta.lastVersionN = n;
+    this.writeMeta();
+    return Session.publicVersion(v);
+  }
+
+  updateVersion(n, { name, note } = {}, by = 'user') {
+    const v = this.getVersion(n);
+    const before = { name: v.name, note: v.note ?? '' };
+    if (name !== undefined) {
+      const label = Session.versionLabel(name);
+      if (!label) throw new DocError('BAD_INPUT', '版本名不能为空');
+      if (label !== v.name) {
+        const file = path.join(this.dir, 'versions', `v${v.n}-${label}.docx`);
+        if (fs.existsSync(v.file)) fs.renameSync(v.file, file);
+        v.file = file; v.name = label;
+      }
+    }
+    if (note !== undefined) v.note = String(note).trim();
+    if (v.name === before.name && (v.note ?? '') === before.note) return Session.publicVersion(v);
+    v.updatedAt = new Date().toISOString();
+    this.logVersion({ type: 'updated', n: v.n, name: v.name, from: before, by });
+    this.writeMeta();
+    return Session.publicVersion(v);
+  }
+
+  deleteVersion(n, by = 'user') {
+    const v = this.getVersion(n);
+    fs.rmSync(v.file, { force: true });
+    this.meta.versions = this.meta.versions.filter((x) => x !== v);
+    this.logVersion({ type: 'deleted', n: v.n, name: v.name, by });
+    this.writeMeta();
+    return { ok: true, deleted: { n: v.n, name: v.name } };
+  }
+
+  logVersion(e) { (this.meta.versionLog ??= []).push({ ...e, at: new Date().toISOString() }); }
+
+  listVersions() { return this.meta.versions.map(Session.publicVersion); }
+
+  static publicVersion({ n, name, note = '', at, by, updatedAt }) { return { n, name, note, at, by, ...(updatedAt ? { updatedAt } : {}) }; }
 
   versionFile(n) { return this.meta.versions.find((v) => v.n === Number(n))?.file; }
 
@@ -302,7 +349,8 @@ export class Session {
       userDecisions: decided.map((e) => ({ editId: e.editId, to: e.to, original: e.ctx?.old ?? null, result: e.state })),
       userSuggestions: tracked.filter((t) => t.author !== 'AI'),
       aiPendingChanges: tracked.filter((t) => t.author === 'AI').length,
-      newVersions: newVersions.map(({ n, name, at, by }) => ({ n, name, at, by })),
+      newVersions: newVersions.map(Session.publicVersion),
+      versionChanges: (this.meta.versionLog ?? []).filter((e) => Date.parse(e.at) > since),
       latestVersion: this.meta.versions.at(-1) ? { n: this.meta.versions.at(-1).n, name: this.meta.versions.at(-1).name } : null,
       selection: this.selection,
     };
@@ -316,7 +364,7 @@ export class Session {
   info() {
     return {
       id: this.id, name: this.name, savedAt: this.savedAt, revision: this.revision(),
-      versions: this.meta.versions.map(({ n, name, at, by }) => ({ n, name, at, by })),
+      versions: this.listVersions(),
       pendingComments: this.threads().filter((t) => t.state === 'pending').length,
     };
   }

@@ -4,6 +4,7 @@ import { SuperDoc } from 'superdoc';
 import 'superdoc/style.css';
 import './app.css';
 import * as Y from 'yjs';
+import { installZh } from './i18n-zh.js';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 
 const id = location.pathname.split('/').filter(Boolean).pop();
@@ -50,6 +51,8 @@ const TOOLBAR_FONTS = [
   font('Arial', 'sans-serif'),
 ];
 
+installZh();
+
 const ydoc = new Y.Doc();
 const provider = new HocuspocusProvider({ url: `ws://${location.host}/collab`, name: id, token, document: ydoc });
 window.ydoc = ydoc;
@@ -92,6 +95,18 @@ setInterval(() => {
   api('selection', { text: text.slice(0, 2000) });
 }, 800);
 
+const fmtTime = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const byLabel = { user: '用户', ai: 'AI' };
+
+let versions = [];
+let versionsKey = '';
+
 async function refresh() {
   const info = await api('info');
   if (info.error) return;
@@ -100,27 +115,88 @@ async function refresh() {
   $('#saved').textContent = `保存时间：${hhmm(info.savedAt)}`;
   const v = info.versions.at(-1);
   $('#version').textContent = v ? `版本：v${v.n} ${v.name}` : '版本：未定版';
+  $('#versions-btn').textContent = info.versions.length ? `版本（${info.versions.length}）` : '版本';
   $('#pending').hidden = !info.pendingComments;
   $('#pending').textContent = `${info.pendingComments} 条批注待 AI 处理`;
-  const sel = $('#download');
-  const opts = [['', '下载'], ['current', '当前稿'], ...info.versions.slice().reverse().map((x) => [String(x.n), `v${x.n} ${x.name}`])];
-  if (sel.options.length !== opts.length) sel.innerHTML = opts.map(([val, label]) => `<option value="${val}">${label}</option>`).join('');
+  const key = JSON.stringify(info.versions);
+  if (key !== versionsKey) { versionsKey = key; versions = info.versions; renderVersions(); }
 }
 refresh();
 setInterval(refresh, 3000);
 
-$('#release').onclick = async () => {
-  const name = prompt('版本名', '');
-  if (name === null) return;
-  const r = await api('release', { name: name.trim() || undefined, by: 'user' });
+// ───── 版本面板：增（定版）、删、改（名字与备注）、下载 ─────
+function renderVersions() {
+  const list = $('#vlist');
+  if (!versions.length) { list.innerHTML = '<li class="empty">还没有定版。改到满意时点「定版当前稿」存一版。</li>'; return; }
+  list.innerHTML = versions.slice().reverse().map((v) => `
+    <li data-n="${v.n}">
+      <div class="v-row"><span class="v-n">v${v.n}</span><span class="v-name">${esc(v.name)}</span></div>
+      <div class="v-meta">${fmtTime(v.at)} · ${byLabel[v.by] ?? esc(v.by)}定版${v.updatedAt ? ` · ${fmtTime(v.updatedAt)}改过` : ''}</div>
+      ${v.note ? `<div class="v-note">${esc(v.note)}</div>` : ''}
+      <div class="v-actions">
+        <button data-act="download">下载</button><button data-act="edit">改名、备注</button><button data-act="delete" class="danger">删除</button>
+      </div>
+    </li>`).join('');
+}
+
+const download = (n) => { location.href = `/api/s/${id}/download?t=${encodeURIComponent(token)}${n ? `&v=${n}` : ''}`; };
+
+/** 打开版本对话框。mode：new 定版、edit 改名备注、delete 删除确认。确定后返回 { name, note }，取消返回 null。 */
+function versionDialog(mode, v = {}) {
+  const dlg = $('#vdialog');
+  const title = { new: '定版当前稿', edit: `修改 v${v.n}`, delete: `删除 v${v.n} ${v.name}？` }[mode];
+  $('#vd-title').textContent = title;
+  dlg.classList.toggle('is-delete', mode === 'delete');
+  $('#vd-name').value = mode === 'new' ? '' : (v.name ?? '');
+  $('#vd-note').value = mode === 'new' ? '' : (v.note ?? '');
+  $('#vd-msg').textContent = mode === 'delete' ? '版本文件会一起删掉，删了找不回来。当前稿不受影响。' : '';
+  $('#vd-ok').textContent = mode === 'delete' ? '删除' : '确定';
+  $('#vd-ok').classList.toggle('danger', mode === 'delete');
+  dlg.returnValue = '';
+  dlg.showModal();
+  if (mode !== 'delete') setTimeout(() => $('#vd-name').focus(), 0);
+  return new Promise((resolve) => {
+    dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok' ? { name: $('#vd-name').value.trim(), note: $('#vd-note').value.trim() } : null), { once: true });
+  });
+}
+
+async function newVersion() {
+  const r0 = await versionDialog('new');
+  if (!r0) return;
+  const r = await api('release', { name: r0.name || undefined, note: r0.note, by: 'user' });
   if (r.error) return toast(r.message);
   toast(`已定版 v${r.n} ${r.name}`);
   refresh();
-};
+}
 
-$('#download').onchange = (e) => {
-  const v = e.target.value;
-  e.target.value = '';
+$('#release').onclick = newVersion;
+$('#vp-new').onclick = newVersion;
+$('#download').onclick = () => download();
+// 面板从工具栏下面开始，不挡工具栏
+const placePanel = () => { $('#vpanel').style.top = `${$('#editor').getBoundingClientRect().top}px`; };
+window.addEventListener('resize', placePanel);
+$('#versions-btn').onclick = () => { placePanel(); $('#vpanel').hidden = !$('#vpanel').hidden; };
+$('#vp-close').onclick = () => { $('#vpanel').hidden = true; };
+
+$('#vlist').onclick = async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const n = Number(btn.closest('li').dataset.n);
+  const v = versions.find((x) => x.n === n);
   if (!v) return;
-  location.href = `/api/s/${id}/download?t=${encodeURIComponent(token)}${v === 'current' ? '' : `&v=${v}`}`;
+  if (btn.dataset.act === 'download') return download(n);
+  if (btn.dataset.act === 'edit') {
+    const r0 = await versionDialog('edit', v);
+    if (!r0) return;
+    if (!r0.name) return toast('版本名不能为空');
+    const r = await api('version-update', { n, name: r0.name, note: r0.note, by: 'user' });
+    if (r.error) return toast(r.message);
+    toast(`已修改 v${n}`);
+  } else if (btn.dataset.act === 'delete') {
+    if (!(await versionDialog('delete', v))) return;
+    const r = await api('version-delete', { n, by: 'user' });
+    if (r.error) return toast(r.message);
+    toast(`已删除 v${n} ${v.name}`);
+  }
+  refresh();
 };

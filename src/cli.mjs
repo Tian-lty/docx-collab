@@ -23,7 +23,10 @@ const HELP = `docx-collab：和用户一起改 Word。agent 改的一律记成�
   tracked                                全部未处理的修订
   accept <修订编号|all> / reject <修订编号|all>
   context                                用户在网页上选中的文字
-  release [版本名]                       定版，另存一份
+  release [版本名] [--note 备注]          定版，另存一份
+  versions                               全部版本
+  version-update <版本号> [--name 新名] [--note 新备注]   改版本名或备注
+  version-delete <版本号>                删掉一个版本（只在用户明确要求时用）
   save | close | url | stop
 
   --doc <编号或文件>  指定文档，默认是最近一次 open 的`;
@@ -136,7 +139,16 @@ switch (cmd) {
     out(await S('POST', 'decide', { decision: cmd, id: args[0] }));
     break;
   case 'context': out(await S('GET', 'context')); break;
-  case 'release': out(await S('POST', 'release', { name: args[0], by: 'ai' })); break;
+  case 'release': out(await S('POST', 'release', { name: args[0] ?? opt.name, note: opt.note === true ? '' : opt.note, by: 'ai' })); break;
+  case 'versions': out(await S('GET', 'versions')); break;
+  case 'version-update':
+    if (!args[0] || (opt.name === undefined && opt.note === undefined)) fail('BAD_INPUT', '用法：docx-collab version-update <版本号> [--name 新名] [--note 新备注]');
+    out(await S('POST', 'version-update', { n: Number(args[0]), name: opt.name === true ? '' : opt.name, note: opt.note === true ? '' : opt.note, by: 'ai' }));
+    break;
+  case 'version-delete':
+    if (!args[0]) fail('BAD_INPUT', '用法：docx-collab version-delete <版本号>');
+    out(await S('POST', 'version-delete', { n: Number(args[0]), by: 'ai' }));
+    break;
   case 'save': out(await S('POST', 'save')); break;
   case 'close': out(await S('POST', 'close')); break;
   case 'stop': out(await call(d, 'POST', '/api/stop')); break;

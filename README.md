@@ -50,6 +50,7 @@ node src/cli.mjs help  # 源码直接跑，页面用 page/dist/
 ## 还没做
 
 - 存盘没经过三方合并：SuperDoc 导出时会按它的理解重写格式。原件格式要完全保住，得把智能审计 docform 的 `merge` 移植过来，并让它保留批注。
-- 右栏只有 SuperDoc 自带的批注气泡，还没做「审阅」「版本」列表与版本对比。
+- 右栏只有 SuperDoc 自带的批注气泡，还没做「审阅」列表；版本能增删改、下载，还不能对比、不能恢复到某一版。
+- 中文包（`page/i18n-zh.js`）是在页面上替换 SuperDoc 的界面文字，SuperDoc 加了新界面要补词条。
 - 字段（内容控件）没接。
 - 只在 Linux 上测过，macOS、Windows 待测。
