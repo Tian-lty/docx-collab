@@ -1,0 +1,11 @@
+html, body { margin: 0; height: 100%; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+body { display: flex; flex-direction: column; background: #f3f4f6; }
+#bar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+#doc-name { font-weight: 600; font-size: 15px; }
+#saved, #version { color: #6b7280; }
+#pending { color: #b45309; }
+.grow { flex: 1; }
+#bar button, #bar select { font: inherit; padding: 5px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; }
+#bar button:hover, #bar select:hover { border-color: #2563eb; color: #2563eb; }
+#editor { flex: 1; overflow: auto; }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 14px; }

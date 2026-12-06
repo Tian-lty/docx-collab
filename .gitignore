@@ -1,0 +1,4 @@
+node_modules/
+page/dist/
+test/screenshot.png
+*.collab/
