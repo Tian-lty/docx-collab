@@ -11,6 +11,7 @@ import WebSocket from 'ws';
 import * as Y from 'yjs';
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import { SE, openEditor, AI_USER } from './headless.mjs';
+import { normalizeDocx } from './normalize.mjs';
 
 const SAVE_DELAY_MS = 1200;
 const CTX = 12; // 判断修订被接受还是拒绝时，两边各带多少字上下文
@@ -51,7 +52,8 @@ export class Session {
   async start() {
     fs.mkdirSync(path.join(this.dir, 'versions'), { recursive: true });
     const resume = fs.existsSync(this.currentPath);
-    const buf = fs.readFileSync(resume ? this.currentPath : this.file);
+    // 中文版 Word 的默认样式编号是 a、a0……，SuperDoc 认不出，先改成标准名，见 normalize.mjs
+    const { buf } = normalizeDocx(fs.readFileSync(resume ? this.currentPath : this.file));
     this.meta = resume && fs.existsSync(this.metaPath)
       ? JSON.parse(fs.readFileSync(this.metaPath, 'utf8'))
       : { source: this.file, baselineComments: [], versions: [] };

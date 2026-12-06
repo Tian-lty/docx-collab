@@ -43,7 +43,8 @@ node src/cli.mjs help  # 源码直接跑，页面用 page/dist/
 - 本仓库按 SuperDoc 的许可证用 **AGPL-3.0**，见 [LICENSE](LICENSE)。
 - 有几处用的是 SuperDoc 的内部格式，升级 SuperDoc 前要先跑 `npm test`：
   - 无头编辑器建的批注，元数据要自己写进房间的 `comments` 数组，见 `src/session.mjs` 的 `metaEntry`；
-  - 页面上「已解决」要走批注 store 的 `resolveComment`。
+  - 页面上「已解决」要走批注 store 的 `resolveComment`；
+  - SuperDoc 只认 styleId 为 `Normal` 的正文样式。中文版 Word、WPS 存的文件是 `a`，不处理的话导出会多一个空的默认样式、正文被写死成宋体。所以打开前先由 `src/normalize.mjs` 把默认样式的 styleId 改成标准名，`test/styles.mjs` 回归。
 - 遥测已关（`telemetry: { enabled: false }`）。
 
 ## 还没做

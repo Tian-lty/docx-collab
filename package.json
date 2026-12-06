@@ -13,11 +13,12 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node test/e2e.mjs"
+    "test": "node test/styles.mjs && node test/e2e.mjs"
   },
   "dependencies": {
     "@hocuspocus/provider": "2.15.3",
     "@hocuspocus/server": "2.15.3",
+    "fflate": "0.8.3",
     "happy-dom": "^20.14.6",
     "superdoc": "1.47.2",
     "ws": "8.18.3",
