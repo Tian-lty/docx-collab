@@ -9,3 +9,4 @@ body { display: flex; flex-direction: column; background: #f3f4f6; }
 #bar button:hover, #bar select:hover { border-color: #2563eb; color: #2563eb; }
 #editor { flex: 1; overflow: auto; }
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 14px; }
+#toolbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
