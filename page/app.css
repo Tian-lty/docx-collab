@@ -9,3 +9,43 @@ body { display: flex; flex-direction: column; background: #f3f4f6; }
 #bar button:hover, #bar select:hover { border-color: #2563eb; color: #2563eb; }
 #editor { flex: 1; overflow: auto; }
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 14px; }
+#toolbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+#bar button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+#bar button.primary:hover { background: #1d4ed8; color: #fff; }
+
+/* 版本面板 */
+#vpanel { position: fixed; top: 57px; right: 0; bottom: 0; width: 340px; z-index: 50; background: #fff; border-left: 1px solid #e5e7eb; box-shadow: -6px 0 16px rgba(0,0,0,.06); display: flex; flex-direction: column; font-size: 14px; }
+#vpanel[hidden] { display: none; }
+.vp-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #f3f4f6; }
+.vp-head b { font-size: 15px; }
+.vp-head button { font: inherit; padding: 4px 12px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; }
+.vp-head button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+#vp-close { border: none !important; font-size: 20px; line-height: 1; padding: 2px 6px !important; color: #6b7280; }
+.vp-tip { margin: 8px 16px 4px; color: #6b7280; font-size: 12px; }
+#vlist { list-style: none; margin: 0; padding: 4px 12px 16px; overflow: auto; flex: 1; }
+#vlist li { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+#vlist li.empty { border: none; color: #6b7280; padding: 16px 4px; }
+.v-row { display: flex; align-items: baseline; gap: 8px; }
+.v-n { color: #2563eb; font-weight: 600; }
+.v-name { font-weight: 600; word-break: break-all; }
+.v-meta { color: #6b7280; font-size: 12px; margin-top: 2px; }
+.v-note { margin-top: 6px; color: #374151; white-space: pre-wrap; word-break: break-word; background: #f9fafb; border-radius: 6px; padding: 6px 8px; }
+.v-actions { display: flex; gap: 6px; margin-top: 8px; }
+.v-actions button { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; }
+.v-actions button:hover { border-color: #2563eb; color: #2563eb; }
+button.danger { color: #dc2626 !important; }
+.v-actions button.danger:hover { border-color: #dc2626; }
+
+/* 版本对话框 */
+#vdialog { border: none; border-radius: 10px; padding: 20px 22px; width: 380px; box-shadow: 0 12px 40px rgba(0,0,0,.2); font-size: 14px; }
+#vdialog::backdrop { background: rgba(17,24,39,.35); }
+#vdialog h3 { margin: 0 0 14px; font-size: 16px; }
+#vdialog label { display: block; margin-bottom: 12px; color: #374151; }
+#vdialog input, #vdialog textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; resize: vertical; }
+#vdialog.is-delete label { display: none; }
+#vd-msg { color: #6b7280; margin: 0 0 12px; }
+#vd-msg:empty { display: none; }
+.vd-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+.vd-actions button { font: inherit; padding: 5px 16px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; }
+.vd-actions button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.vd-actions button.primary.danger { background: #dc2626; border-color: #dc2626; color: #fff !important; }

@@ -43,12 +43,14 @@ node src/cli.mjs help  # 源码直接跑，页面用 page/dist/
 - 本仓库按 SuperDoc 的许可证用 **AGPL-3.0**，见 [LICENSE](LICENSE)。
 - 有几处用的是 SuperDoc 的内部格式，升级 SuperDoc 前要先跑 `npm test`：
   - 无头编辑器建的批注，元数据要自己写进房间的 `comments` 数组，见 `src/session.mjs` 的 `metaEntry`；
-  - 页面上「已解决」要走批注 store 的 `resolveComment`。
+  - 页面上「已解决」要走批注 store 的 `resolveComment`；
+  - SuperDoc 只认 styleId 为 `Normal` 的正文样式。中文版 Word、WPS 存的文件是 `a`，不处理的话导出会多一个空的默认样式、正文被写死成宋体。所以打开前先由 `src/normalize.mjs` 把默认样式的 styleId 改成标准名，`test/styles.mjs` 回归。
 - 遥测已关（`telemetry: { enabled: false }`）。
 
 ## 还没做
 
 - 存盘没经过三方合并：SuperDoc 导出时会按它的理解重写格式。原件格式要完全保住，得把智能审计 docform 的 `merge` 移植过来，并让它保留批注。
-- 右栏只有 SuperDoc 自带的批注气泡，还没做「审阅」「版本」列表与版本对比。
+- 右栏只有 SuperDoc 自带的批注气泡，还没做「审阅」列表；版本能增删改、下载，还不能对比、不能恢复到某一版。
+- 中文包（`page/i18n-zh.js`）是在页面上替换 SuperDoc 的界面文字，SuperDoc 加了新界面要补词条。
 - 字段（内容控件）没接。
 - 只在 Linux 上测过，macOS、Windows 待测。

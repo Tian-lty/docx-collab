@@ -24,7 +24,8 @@ node <本 skill 目录>/scripts/docx-collab.mjs <命令> [参数]
    - `userDecisions`：用户接受（`accepted`）或拒绝（`rejected`）了你哪处修改。
    - `userSuggestions`：用户自己在网页上改的字（也是修订）。
    - `selection`：用户在网页上选中的文字。用户说「这段」「这里」，指的就是它。
-   - `newVersions`：用户定了新版本。
+   - `newVersions`：用户定了新版本（带 `note` 备注）。
+   - `versionChanges`：用户改了版本名或备注（`updated`），或删了版本（`deleted`）。
 3. **改**：先 `dc read` 或 `dc search <文字>` 看原文，再 `dc edit --find <原文> --to <新文>`。
 4. **处理批注**：按批注改完，用 `dc reply <批注编号> --text <改了什么>` 回复。拿不准的不改，回复里问。
 5. 用户要文件时，告诉他在网页右上角「下载」，或给 `current.docx` 的路径。
@@ -37,7 +38,8 @@ node <本 skill 目录>/scripts/docx-collab.mjs <命令> [参数]
 - **`find` 要唯一。** 报 `AMBIGUOUS` 时，看返回的 `matches`，把 `find` 加长到包含前后文，或者用 `--nth` 指定第几处。
 - 报 `REVISION_MISMATCH`：用户刚在网页上动过，重新 `search` 再改。
 - 报 `NOT_FOUND`：先 `read` 看原文，常见原因是全角半角、空格、换行不一样。
-- 不要自己定版，用户说「定版」「存一版」时才 `dc release <版本名>`。
+- 不要自己定版，用户说「定版」「存一版」时才 `dc release <版本名> --note <这一版改了什么>`。
+- 版本只在用户要求时改名、改备注（`version-update`）或删除（`version-delete`）。删掉的版本找不回来，删之前跟用户确认是哪一版。
 - `.doc`、`.wps` 先让用户另存为 `.docx`。
 
 ## 命令
@@ -55,7 +57,10 @@ node <本 skill 目录>/scripts/docx-collab.mjs <命令> [参数]
 | `tracked` | 全部未处理的修订 |
 | `accept` / `reject <修订编号\|all>` | 用户叫你处理修订时用 |
 | `context` | 只看用户选中的文字 |
-| `release [版本名]` | 定版，另存到 `.collab/versions/` |
+| `release [版本名] [--note 备注]` | 定版，另存到 `.collab/versions/` |
+| `versions` | 全部版本：编号、名字、备注、时间、谁定的 |
+| `version-update <版本号> [--name 新名] [--note 新备注]` | 改版本名或备注 |
+| `version-delete <版本号>` | 删掉一个版本，文件一起删 |
 | `url` | 再拿一次链接 |
 | `save`、`close`、`stop` | 存盘、关这份文档、停后台进程 |
 

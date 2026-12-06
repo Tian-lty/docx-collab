@@ -112,7 +112,10 @@ async function handle(req, res) {
       case 'tracked': return send(res, 200, { changes: s.listTracked() });
       case 'decide': return send(res, 200, s.decide(body.decision, body.id));
       case 'save': return send(res, 200, await s.save());
-      case 'release': return send(res, 200, await s.release(body.name, body.by || 'user'));
+      case 'release': return send(res, 200, await s.release(body.name, body.by || 'user', body.note));
+      case 'versions': return send(res, 200, { versions: s.listVersions() });
+      case 'version-update': return send(res, 200, s.updateVersion(body.n, { name: body.name, note: body.note }, body.by || 'user'));
+      case 'version-delete': return send(res, 200, s.deleteVersion(body.n, body.by || 'user'));
       case 'selection': s.selection = body.text ? { ...body, at: new Date().toISOString() } : null; return send(res, 200, { ok: true });
       case 'context': return send(res, 200, { selection: s.selection });
       case 'download': {

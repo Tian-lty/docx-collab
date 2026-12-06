@@ -13,10 +13,26 @@
   <span id="version"></span>
   <span class="grow"></span>
   <span id="pending" hidden></span>
-  <button id="release">定版</button>
-  <select id="download"><option value="">下载</option></select>
+  <button id="versions-btn">版本</button>
+  <button id="release" class="primary">定版</button>
+  <button id="download">下载当前稿</button>
 </header>
+<div id="toolbar"></div>
 <main id="editor"></main>
+<aside id="vpanel" hidden>
+  <div class="vp-head"><b>版本</b><span class="grow"></span><button id="vp-new" class="primary">＋ 定版当前稿</button><button id="vp-close" title="关闭">×</button></div>
+  <p class="vp-tip">定版会把当前稿（含未处理的修订和批注）另存一份。删掉的版本找不回来。</p>
+  <ol id="vlist"></ol>
+</aside>
+<dialog id="vdialog">
+  <form method="dialog">
+    <h3 id="vd-title">定版</h3>
+    <label>版本名<input id="vd-name" maxlength="60" placeholder="比如：初稿、送审稿"></label>
+    <label>备注<textarea id="vd-note" rows="3" maxlength="500" placeholder="这一版改了什么、给谁看（可不填）"></textarea></label>
+    <p id="vd-msg"></p>
+    <div class="vd-actions"><button id="vd-ok" value="ok" class="primary">确定</button><button value="cancel" formnovalidate>取消</button></div>
+  </form>
+</dialog>
 <div id="toast" hidden></div>
 <script type="module" src="/assets/main.js"></script>
 </body>
